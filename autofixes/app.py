@@ -1,0 +1,29 @@
+from flask import Flask
+from flask_migrate import Migrate
+from flask_sqlalchemy import SQLAlchemy
+
+app = Flask(__name__)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///autofixes.db'
+
+'''
+# Посмотреть текущую версию базы
+python -m flask --app autofixes.app db current
+
+# Посмотреть историю миграций
+python -m flask --app autofixes.app db history
+
+# Применить все миграции
+python -m flask --app autofixes.app db upgrade
+
+# Откатить последнюю миграцию
+python -m flask --app autofixes.app db downgrade
+'''
+db = SQLAlchemy(app)
+migrate = Migrate(app, db)
+
+# Import these after creating app and db so they register on this application.
+from . import models, routes
+
+if __name__ == '__main__':
+    app.run(debug=True)

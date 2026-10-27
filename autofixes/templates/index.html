@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h1>Welcome to the Autofixes</h1>
+    <div class = 'content'>
+        <form action="/" method="POST">
+            <li>
+                <input type="text" name="model_name" placeholder="Введите марку и модель автомобиля" maxlength="200" required>
+            </li>
+            <li>
+                <input type="text" name="vin" placeholder="Введите VIN номер" maxlength="200" required>
+            </li>
+            <li>
+                <textarea name="problem_description" placeholder="Введите описание проблемы" required></textarea>
+            </li>
+            <li>
+                <select name="service_address" required>
+                    <option value="" disabled selected>Выберите мастерскую</option>
+                    <option value="Мастерская на Ленина, 10">Мастерская на Ленина, 10</option>
+                    <option value="Мастерская на Пушкина, 25">Мастерская на Пушкина, 25</option>
+                    <option value="Мастерская на Гагарина, 7">Мастерская на Гагарина, 7</option>
+                </select>
+            </li>
+            <input type="submit" value="Отправить">
+        </form>
+    </div>
+{% endblock %}
