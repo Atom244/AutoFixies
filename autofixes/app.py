@@ -12,6 +12,8 @@ python -m flask --app autofixes.app db current
 
 # Посмотреть историю миграций
 python -m flask --app autofixes.app db history
+# Создание миграции
+python -m flask --app autofixes.app db migrate -m "описание изменения"
 
 # Применить все миграции
 python -m flask --app autofixes.app db upgrade

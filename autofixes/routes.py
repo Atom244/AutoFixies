@@ -1,6 +1,6 @@
 from flask import render_template, request
 from .app import app, db
-from .models import Car
+from .models import Car, ServiceCentres
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
@@ -18,4 +18,6 @@ def index():
             return 'error'
 
         return render_template('index.html', success=True)
-    return render_template('index.html')
+    service_centres = ServiceCentres.query.all()
+    car_list = Car.query.all()
+    return render_template('index.html', service_centres = service_centres, car_list = car_list)

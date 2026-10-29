@@ -16,9 +16,10 @@
             <li>
                 <select name="service_address" required>
                     <option value="" disabled selected>Выберите мастерскую</option>
-                    <option value="Мастерская на Ленина, 10">Мастерская на Ленина, 10</option>
-                    <option value="Мастерская на Пушкина, 25">Мастерская на Пушкина, 25</option>
-                    <option value="Мастерская на Гагарина, 7">Мастерская на Гагарина, 7</option>
+                    {% for service in service_centres %}
+                    <option value="{{ service.name }}">{{ service.name }}</option>
+
+                    {% endfor %}
                 </select>
             </li>
             <input type="submit" value="Отправить">
