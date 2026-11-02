@@ -1,28 +1,43 @@
 {% extends 'base.html' %}
 
+{% block title %}Новая заявка — AutoFixes{% endblock %}
+
 {% block content %}
-    <h1>Welcome to the Autofixes</h1>
-    <div class = 'content'>
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <h1 class="h2 mb-2">Создать заявку</h1>
+                    <p class="text-muted mb-4">Опишите проблему автомобиля, и мы поможем найти мастерскую.</p>
         <form action="/" method="POST">
-            <li>
-                <input type="text" name="model_name" placeholder="Введите марку и модель автомобиля" maxlength="200" required>
-            </li>
-            <li>
-                <input type="text" name="vin" placeholder="Введите VIN номер" maxlength="200" required>
-            </li>
-            <li>
-                <textarea name="problem_description" placeholder="Введите описание проблемы" required></textarea>
-            </li>
-            <li>
-                <select name="service_address" required>
+            <div class="mb-3">
+                <label class="form-label" for="model_name">Марка и модель автомобиля</label>
+                <input class="form-control" type="text" id="model_name" name="model_name"
+                       placeholder="Например, Toyota Camry" maxlength="200" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="vin">VIN номер</label>
+                <input class="form-control" type="text" id="vin" name="vin"
+                       placeholder="Введите VIN номер" maxlength="200" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="problem_description">Описание проблемы</label>
+                <textarea class="form-control" id="problem_description" name="problem_description"
+                          rows="5" placeholder="Что случилось с автомобилем?" required></textarea>
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="service_address">Мастерская</label>
+                <select class="form-select" id="service_address" name="service_address" required>
                     <option value="" disabled selected>Выберите мастерскую</option>
                     {% for service in service_centres %}
-                    <option value="{{ service.name }}">{{ service.name }}</option>
-
+                        <option value="{{ service.name }}">{{ service.name }}</option>
                     {% endfor %}
                 </select>
-            </li>
-            <input type="submit" value="Отправить">
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Отправить заявку</button>
         </form>
+                </div>
+            </div>
+        </div>
     </div>
 {% endblock %}

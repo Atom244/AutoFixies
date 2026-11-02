@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Регистрация — AutoFixes{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-7 col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <h1 class="h2 mb-4">Регистрация</h1>
+                    <form method="post">
+                        <div class="mb-3">
+                            <label class="form-label" for="username">Имя пользователя</label>
+                            <input class="form-control" type="text" id="username" name="username"
+                                   placeholder="Введите имя" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="email">Email</label>
+                            <input class="form-control" type="email" id="email" name="email"
+                                   placeholder="you@example.com" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label" for="password">Пароль</label>
+                            <input class="form-control" type="password" id="password" name="password"
+                                   placeholder="Придумайте пароль" required>
+                        </div>
+                        <button class="btn btn-primary w-100" type="submit">Зарегистрироваться</button>
+                    </form>
+                    <p class="text-center text-muted mt-4 mb-0">
+                        Уже зарегистрированы?
+                        <a href="{{ url_for('login') }}">Войти</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
