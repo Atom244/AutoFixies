@@ -1,4 +1,5 @@
 import secrets
+from datetime import datetime, timedelta
 from functools import wraps
 
 from flask import abort, flash, redirect, render_template, request, url_for
@@ -110,7 +111,19 @@ def logout():
 @app.route('/', methods=['GET', 'POST'])
 @login_required
 def index():
+    client_jobs = Car.query.filter_by(client_id=current_user.id).order_by(
+        Car.created_at.desc()
+    ).all()
     if request.method == 'POST':
+        if current_user.role != ROLE_CLIENT:
+            abort(403)
+        recent_jobs = Car.query.filter(
+            Car.client_id == current_user.id,
+            Car.created_at >= datetime.utcnow() - timedelta(minutes=5),
+        ).count()
+        if recent_jobs >= 5:
+            flash('Слишком много заявок. Попробуйте снова через несколько минут.', 'error')
+            return redirect(url_for('index'))
         fields = {
             'model_name': request.form.get('model_name', '').strip(),
             'vin': request.form.get('vin', '').strip(),
@@ -121,7 +134,7 @@ def index():
             flash('Заполните все поля заявки.', 'error')
             return redirect(url_for('index'))
 
-        new_car = Car(**fields, job_code=unique_job_code())
+        new_car = Car(**fields, job_code=unique_job_code(), client_id=current_user.id)
         try:
             db.session.add(new_car)
             db.session.commit()
@@ -133,17 +146,73 @@ def index():
         flash(f'Заявка создана. Код заявки: {new_car.job_code}', 'success')
         return redirect(url_for('index'))
 
-    return render_template('index.html', service_centres=ServiceCentres.query.all())
+    return render_template(
+        'index.html',
+        service_centres=ServiceCentres.query.all(),
+        client_jobs=client_jobs,
+        statuses=JOB_STATUSES,
+        now=datetime.utcnow(),
+    )
+
+
+def can_client_change_job(job):
+    """Клиент может менять только новую заявку в первые 24 часа."""
+    return (
+        job.client_id == current_user.id
+        and job.status == 'new'
+        and datetime.utcnow() - job.created_at <= timedelta(hours=24)
+    )
+
+
+@app.route('/jobs/<int:job_id>/update', methods=['POST'])
+@login_required
+@roles_required(ROLE_CLIENT)
+def update_client_job(job_id):
+    job = db.get_or_404(Car, job_id)
+    if not can_client_change_job(job):
+        abort(403)
+    fields = {
+        'model_name': request.form.get('model_name', '').strip(),
+        'vin': request.form.get('vin', '').strip(),
+        'problem_description': request.form.get('problem_description', '').strip(),
+        'service_address': request.form.get('service_address', '').strip(),
+    }
+    if not all(fields.values()):
+        flash('Заполните все поля заявки.', 'error')
+        return redirect(url_for('index'))
+    for key, value in fields.items():
+        setattr(job, key, value)
+    db.session.commit()
+    flash('Заявка обновлена.', 'success')
+    return redirect(url_for('index'))
+
+
+@app.route('/jobs/<int:job_id>/delete', methods=['POST'])
+@login_required
+@roles_required(ROLE_CLIENT)
+def delete_client_job(job_id):
+    job = db.get_or_404(Car, job_id)
+    if not can_client_change_job(job):
+        abort(403)
+    db.session.delete(job)
+    db.session.commit()
+    flash('Заявка удалена.', 'success')
+    return redirect(url_for('index'))
 
 
 @app.route('/worker')
 @login_required
 @roles_required(ROLE_WORKER)
 def worker_dashboard():
-    jobs = Car.query.filter_by(assigned_worker_id=current_user.id).order_by(
-        Car.updated_at.desc()
-    ).all()
-    return render_template('worker/dashboard.html', jobs=jobs, statuses=JOB_STATUSES)
+    selected_status = request.args.get('status', '')
+    query = Car.query.filter_by(assigned_worker_id=current_user.id)
+    if selected_status in JOB_STATUSES:
+        query = query.filter_by(status=selected_status)
+    jobs = query.order_by(Car.updated_at.desc()).all()
+    return render_template(
+        'worker/dashboard.html', jobs=jobs, statuses=JOB_STATUSES,
+        selected_status=selected_status,
+    )
 
 
 @app.route('/worker/claim', methods=['POST'])
@@ -210,6 +279,7 @@ def create_worker():
     if not username or not email or not password:
         flash('Для работника заполните имя, email и пароль.', 'error')
         return redirect(url_for('admin_dashboard'))
+
     if User.query.filter((User.username == username) | (User.email == email)).first():
         flash('Пользователь с таким именем или email уже существует.', 'error')
         return redirect(url_for('admin_dashboard'))
@@ -219,6 +289,33 @@ def create_worker():
     db.session.add(worker)
     db.session.commit()
     flash(f'Аккаунт работника {username} создан.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/workers/<int:worker_id>/delete', methods=['POST'])
+@login_required
+@roles_required(ROLE_ADMIN, ROLE_SUPERADMIN)
+def delete_worker(worker_id):
+    worker = db.get_or_404(User, worker_id)
+    if worker.role != ROLE_WORKER:
+        abort(400)
+    Car.query.filter_by(assigned_worker_id=worker.id).update(
+        {'assigned_worker_id': None, 'status': 'new'}
+    )
+    db.session.delete(worker)
+    db.session.commit()
+    flash(f'Аккаунт работника {worker.username} удалён.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/jobs/<int:job_id>/delete', methods=['POST'])
+@login_required
+@roles_required(ROLE_ADMIN, ROLE_SUPERADMIN)
+def delete_admin_job(job_id):
+    job = db.get_or_404(Car, job_id)
+    db.session.delete(job)
+    db.session.commit()
+    flash('Заявка окончательно удалена администратором.', 'success')
     return redirect(url_for('admin_dashboard'))
 
 

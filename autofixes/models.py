@@ -29,6 +29,7 @@ class Car(db.Model):
     status = db.Column(db.String(30), nullable=False, default='new')
     worker_comment = db.Column(db.Text, nullable=True)
     assigned_worker_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    client_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(
         db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
@@ -37,6 +38,7 @@ class Car(db.Model):
     assigned_worker = db.relationship(
         'User', back_populates='assigned_jobs', foreign_keys=[assigned_worker_id]
     )
+    client = db.relationship('User', back_populates='cars', foreign_keys=[client_id])
 
 class ServiceCentres(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -55,6 +57,7 @@ class User(UserMixin, db.Model):
     assigned_jobs = db.relationship(
         'Car', back_populates='assigned_worker', foreign_keys='Car.assigned_worker_id'
     )
+    cars = db.relationship('Car', back_populates='client', foreign_keys='Car.client_id')
 
     @property
     def is_worker(self):

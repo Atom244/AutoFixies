@@ -15,6 +15,19 @@
                            maxlength="8" placeholder="Например, A7K2P9QX" required>
                     <button class="btn btn-primary w-100" type="submit">Взять в работу</button>
                 </form>
+                <hr>
+                <form method="get" action="{{ url_for('worker_dashboard') }}">
+                    <label class="form-label" for="status-filter">Фильтр по статусу</label>
+                    <select class="form-select mb-2" id="status-filter" name="status">
+                        <option value="">Все статусы</option>
+                        {% for value, label in statuses.items() %}
+                            <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-outline-secondary w-100" type="submit">Применить фильтр</button>
+                </form>
             </div>
         </div>
     </div>

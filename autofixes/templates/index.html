@@ -39,6 +39,80 @@
             </div>
             <button class="btn btn-primary w-100" type="submit">Отправить заявку</button>
         </form>
+        <hr class="my-5">
+        <h2 class="h4">Мои заявки</h2>
+        <p class="text-muted">Статус обновляется после проверки работником или администратором.
+            Редактирование и удаление доступны в течение 24 часов после отправки.</p>
+        {% for job in client_jobs %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <h3 class="h5">{{ job.model_name }}</h3>
+                        <span class="badge text-bg-primary">{{ statuses[job.status] }}</span>
+                    </div>
+                    {% if job.status in ['new', 'Новая'] or statuses[job.status] == 'Новая' %}
+                        <div class="alert alert-info mt-3 mb-3">
+                            Ожидайте подтверждения заявки. Дальнейшие инструкции и изменения статуса будут отправлены по электронной почте.
+                        </div>
+                    {% elif job.status in ['accepted', 'approved', 'confirmed', 'Подтверждена'] or statuses[job.status] == 'Подтверждена' %}
+                        <div class="alert alert-success mt-3 mb-3">
+                            Заявка подтверждена. Следуйте инструкциям, отправленным по электронной почте, и ожидайте связи с мастерской.
+                        </div>
+                    {% elif job.status in ['in_progress', 'working', 'В работе'] or statuses[job.status] == 'В работе' %}
+                        <div class="alert alert-primary mt-3 mb-3">
+                            Заявка находится в работе. Следите за почтой — работник сообщит о результатах и дальнейших действиях.
+                        </div>
+                    {% elif job.status in ['completed', 'done', 'Выполнена'] or statuses[job.status] == 'Выполнена' %}
+                        <div class="alert alert-success mt-3 mb-3">
+                            Работы по заявке завершены. Проверьте почту: там могут быть инструкции по получению автомобиля и оплате.
+                        </div>
+                    {% elif job.status in ['rejected', 'cancelled', 'Отклонена'] or statuses[job.status] == 'Отклонена' %}
+                        <div class="alert alert-warning mt-3 mb-3">
+                            Заявка отклонена. Подробности причины указаны в комментарии работника или будут отправлены по электронной почте.
+                        </div>
+                    {% endif %}
+
+                    <p class="small text-muted">Код: {{ job.job_code }} · VIN: {{ job.vin }} ·
+                        {{ job.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                    <p>{{ job.problem_description }}</p>
+                    {% if job.worker_comment %}
+                        <p class="mb-3"><strong>Комментарий работника:</strong> {{ job.worker_comment }}</p>
+                    {% endif %}
+                    {% set can_edit = job.status == 'new' and (now - job.created_at).total_seconds() <= 86400 %}
+                    {% if can_edit %}
+                    <form method="post" action="{{ url_for('update_client_job', job_id=job.id) }}" class="row g-2">
+                        <div class="col-md-6"><input class="form-control" name="model_name" value="{{ job.model_name }}" required></div>
+                        <div class="col-md-6"><input class="form-control" name="vin" value="{{ job.vin }}" required></div>
+                        <div class="col-12"><textarea class="form-control" name="problem_description" rows="2" required>{{ job.problem_description }}</textarea></div>
+                        <div class="col-md-8">
+                            <select class="form-select" name="service_address" required>
+                                {% for service in service_centres %}
+                                    <option value="{{ service.name }}" {% if service.name == job.service_address %}selected{% endif %}>{{ service.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-primary flex-fill" type="submit">Сохранить</button>
+                        </div>
+                    </form>
+                    <form class="mt-2" method="post" action="{{ url_for('delete_client_job', job_id=job.id) }}"
+                          onsubmit="return confirm('Удалить заявку?')">
+                        <button class="btn btn-outline-danger" type="submit">Удалить</button>
+                    </form>
+                    {% else %}
+                        <small class="text-muted">
+                            {% if job.status != 'new' %}
+                                Заявка уже подтверждена или взята в работу — изменения запрещены.
+                            {% else %}
+                                Срок редактирования (24 часа) истёк.
+                            {% endif %}
+                        </small>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <p class="text-muted">Отправленных заявок пока нет.</p>
+        {% endfor %}
                 </div>
             </div>
         </div>
