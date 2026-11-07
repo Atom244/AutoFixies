@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Рабочие заявки — AutoFixes{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h1 class="h4">Получить заявку</h1>
+                <p class="text-muted">Введите код, который сообщил администратор или клиент.</p>
+                <form method="post" action="{{ url_for('claim_job') }}">
+                    <label class="form-label" for="job_code">Код заявки</label>
+                    <input class="form-control mb-3" id="job_code" name="job_code"
+                           maxlength="8" placeholder="Например, A7K2P9QX" required>
+                    <button class="btn btn-primary w-100" type="submit">Взять в работу</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-8">
+        <h1 class="h4 mb-3">Мои заявки</h1>
+        {% if not jobs %}
+            <div class="alert alert-secondary">У вас пока нет назначенных заявок.</div>
+        {% endif %}
+        {% for job in jobs %}
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between gap-3 flex-wrap">
+                        <h2 class="h5 mb-1">{{ job.model_name }}</h2>
+                        <span class="badge text-bg-primary">{{ statuses[job.status] }}</span>
+                    </div>
+                    <p class="small text-muted mb-2">Код: {{ job.job_code }} · VIN: {{ job.vin }}</p>
+                    <p>{{ job.problem_description }}</p>
+                    <form method="post" action="{{ url_for('update_worker_job', job_id=job.id) }}">
+                        <div class="row g-2">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label" for="status-{{ job.id }}">Статус</label>
+                                <select class="form-select" id="status-{{ job.id }}" name="status">
+                                    {% for value, label in statuses.items() %}
+                                        <option value="{{ value }}" {% if value == job.status %}selected{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-8">
+                                <label class="form-label" for="comment-{{ job.id }}">Комментарий</label>
+                                <textarea class="form-control" id="comment-{{ job.id }}"
+                                          name="worker_comment" rows="2">{{ job.worker_comment or '' }}</textarea>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline-primary mt-3" type="submit">Сохранить</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

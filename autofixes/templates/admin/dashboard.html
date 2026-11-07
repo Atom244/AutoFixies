@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Админ-панель — AutoFixes{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-4">Админ-панель</h1>
+<div class="row g-4">
+    {% if current_user.is_superadmin %}
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">Создать работника</h2>
+                <form method="post" action="{{ url_for('create_worker') }}">
+                    <input class="form-control mb-2" name="username" placeholder="Имя" required>
+                    <input class="form-control mb-2" type="email" name="email" placeholder="Email" required>
+                    <input class="form-control mb-3" type="password" name="password" placeholder="Пароль" required>
+                    <button class="btn btn-primary w-100">Создать аккаунт</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Добавить мастерскую</h2>
+                <form class="row g-2" method="post" action="{{ url_for('create_service_centre') }}">
+                    <div class="col-12 col-md-4"><input class="form-control" name="name" placeholder="Название" required></div>
+                    <div class="col-12 col-md-4"><input class="form-control" name="address" placeholder="Адрес" required></div>
+                    <div class="col-12 col-md-4"><input class="form-control" name="phone_number" placeholder="Телефон" required></div>
+                    <div class="col-12"><button class="btn btn-outline-primary">Добавить мастерскую</button></div>
+                </form>
+                <hr>
+                <h2 class="h5">Работники</h2>
+                {% for worker in workers %}
+                    <span class="badge text-bg-secondary me-1">{{ worker.username }}</span>
+                {% else %}
+                    <p class="text-muted">Работников пока нет.</p>
+                {% endfor %}
+                <hr>
+                <h2 class="h5">Мастерские</h2>
+                {% for centre in service_centres %}
+                    <form class="row g-2 mb-2" method="post"
+                          action="{{ url_for('update_service_centre', centre_id=centre.id) }}">
+                        <div class="col-12 col-md-4">
+                            <input class="form-control form-control-sm" name="name" value="{{ centre.name }}" required>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <input class="form-control form-control-sm" name="address" value="{{ centre.address }}" required>
+                        </div>
+                        <div class="col-8 col-md-3">
+                            <input class="form-control form-control-sm" name="phone_number" value="{{ centre.phone_number }}" required>
+                        </div>
+                        <div class="col-4 col-md-1">
+                            <button class="btn btn-sm btn-outline-primary w-100" title="Сохранить">OK</button>
+                        </div>
+                    </form>
+                    <form method="post" class="mb-3"
+                          action="{{ url_for('delete_service_centre', centre_id=centre.id) }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Удалить мастерскую</button>
+                    </form>
+                {% else %}
+                    <p class="text-muted">Мастерских пока нет.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body">
+        <h2 class="h5">Все заявки</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Код</th><th>Автомобиль</th><th>Статус</th><th>Работник</th><th></th></tr></thead>
+                <tbody>
+                {% for job in jobs %}
+                    <tr>
+                        <td><code>{{ job.job_code }}</code></td>
+                        <td>{{ job.model_name }}<br><small>{{ job.vin }}</small></td>
+                        <td colspan="3">
+                            <form class="row g-2" method="post" action="{{ url_for('update_admin_job', job_id=job.id) }}">
+                                <div class="col-12 col-md-4">
+                                    <select class="form-select" name="status">
+                                        {% for value, label in statuses.items() %}
+                                            <option value="{{ value }}" {% if value == job.status %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-5">
+                                    <select class="form-select" name="worker_id">
+                                        <option value="">Не назначен</option>
+                                        {% for worker in workers %}
+                                            <option value="{{ worker.id }}" {% if job.assigned_worker_id == worker.id %}selected{% endif %}>
+                                                {{ worker.username }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-3"><button class="btn btn-outline-primary w-100">Сохранить</button></div>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-muted">Заявок пока нет.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

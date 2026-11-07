@@ -19,6 +19,12 @@
             <div class="collapse navbar-collapse" id="mainNavbar">
                 <div class="navbar-nav ms-auto align-items-lg-center">
                     {% if current_user.is_authenticated %}
+                        {% if current_user.is_worker %}
+                            <a class="nav-link" href="{{ url_for('worker_dashboard') }}">Мои заявки</a>
+                        {% endif %}
+                        {% if current_user.is_admin %}
+                            <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Админка</a>
+                        {% endif %}
                         <span class="navbar-text me-lg-3">Привет, {{ current_user.username }}!</span>
                         <a class="btn btn-outline-light btn-sm" href="{{ url_for('logout') }}">Выйти</a>
                     {% else %}
