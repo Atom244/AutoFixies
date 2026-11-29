@@ -7,6 +7,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import SQLAlchemyError
 
 from .app import app, db, login_manager
+from .mail import send_status_notification
 from .models import (
     JOB_STATUSES,
     ROLE_ADMIN,
@@ -226,9 +227,12 @@ def claim_job():
     elif job.assigned_worker_id is not None:
         flash('Эта заявка уже назначена работнику.', 'error')
     else:
+        old_status = job.status
         job.assigned_worker_id = current_user.id
         job.status = 'assigned'
         db.session.commit()
+        if old_status != job.status:
+            send_status_notification(job)
         flash('Заявка назначена вам.', 'success')
     return redirect(url_for('worker_dashboard'))
 
@@ -246,9 +250,12 @@ def update_worker_job(job_id):
         flash('Недопустимый статус заявки.', 'error')
         return redirect(url_for('worker_dashboard'))
 
+    old_status = job.status
     job.status = status
     job.worker_comment = request.form.get('worker_comment', '').strip()
     db.session.commit()
+    if old_status != status:
+        send_status_notification(job)
     flash('Заявка обновлена.', 'success')
     return redirect(url_for('worker_dashboard'))
 
@@ -299,11 +306,16 @@ def delete_worker(worker_id):
     worker = db.get_or_404(User, worker_id)
     if worker.role != ROLE_WORKER:
         abort(400)
+    affected_jobs = Car.query.filter_by(assigned_worker_id=worker.id).all()
+    changed_jobs = [job for job in affected_jobs if job.status != 'new']
     Car.query.filter_by(assigned_worker_id=worker.id).update(
         {'assigned_worker_id': None, 'status': 'new'}
     )
     db.session.delete(worker)
     db.session.commit()
+    for job in changed_jobs:
+        job.status = 'new'
+        send_status_notification(job)
     flash(f'Аккаунт работника {worker.username} удалён.', 'success')
     return redirect(url_for('admin_dashboard'))
 
@@ -330,6 +342,7 @@ def update_admin_job(job_id):
         flash('Недопустимый статус заявки.', 'error')
         return redirect(url_for('admin_dashboard'))
 
+    old_status = job.status
     job.status = status
     if worker_id:
         worker = User.query.filter_by(id=int(worker_id), role=ROLE_WORKER).first()
@@ -340,6 +353,8 @@ def update_admin_job(job_id):
     else:
         job.assigned_worker_id = None
     db.session.commit()
+    if old_status != status:
+        send_status_notification(job)
     flash('Заявка обновлена администратором.', 'success')
     return redirect(url_for('admin_dashboard'))
 
