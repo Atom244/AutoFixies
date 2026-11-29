@@ -1,6 +1,7 @@
 import secrets
 from datetime import datetime, timedelta
 from functools import wraps
+from urllib.parse import urlsplit
 
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
@@ -47,10 +48,20 @@ def unique_job_code():
             return code
 
 
+def safe_next_url(value):
+    if not value or '\\' in value:
+        return None
+    parsed = urlsplit(value)
+    if parsed.scheme or parsed.netloc or not value.startswith('/') or value.startswith('//'):
+        return None
+    return value
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    next_url = safe_next_url(request.values.get('next'))
     if current_user.is_authenticated:
-        return redirect(url_for('index'))
+        return redirect(next_url or url_for('index'))
 
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
@@ -58,12 +69,12 @@ def register():
         password = request.form.get('password', '')
         if not username or not email or not password:
             flash('Заполните все поля.', 'error')
-            return redirect(url_for('register'))
+            return redirect(url_for('register', next=next_url))
         if User.query.filter(
             (User.username == username) | (User.email == email)
         ).first():
             flash('Пользователь с таким именем или email уже существует.', 'error')
-            return redirect(url_for('register'))
+            return redirect(url_for('register', next=next_url))
 
         user = User(username=username, email=email, role=ROLE_CLIENT)
         user.set_password(password)
@@ -73,19 +84,20 @@ def register():
         except SQLAlchemyError:
             db.session.rollback()
             flash('Не удалось создать аккаунт. Попробуйте ещё раз.', 'error')
-            return redirect(url_for('register'))
+            return redirect(url_for('register', next=next_url))
 
         login_user(user)
         flash('Регистрация прошла успешно. Добро пожаловать!', 'success')
-        return redirect(url_for('index'))
+        return redirect(next_url or url_for('index', create=1))
 
-    return render_template('register.html')
+    return render_template('register.html', next_url=next_url)
 
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    next_url = safe_next_url(request.values.get('next'))
     if current_user.is_authenticated:
-        return redirect(url_for('index'))
+        return redirect(next_url or url_for('index'))
 
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
@@ -93,12 +105,12 @@ def login():
         if user and user.is_active and user.check_password(request.form.get('password', '')):
             login_user(user)
             flash('Вы успешно вошли.', 'success')
-            return redirect(url_for('index'))
+            return redirect(next_url or url_for('index', create=1))
 
         flash('Неверный email или пароль.', 'error')
-        return redirect(url_for('login'))
+        return redirect(url_for('login', next=next_url))
 
-    return render_template('login.html')
+    return render_template('login.html', next_url=next_url)
 
 
 @app.route('/logout')
@@ -110,8 +122,13 @@ def logout():
 
 
 @app.route('/', methods=['GET', 'POST'])
-@login_required
 def index():
+    if request.method == 'GET' and request.args.get('create') != '1':
+        return render_template('about.html')
+
+    if not current_user.is_authenticated:
+        return redirect(url_for('login', next=url_for('index', create=1)))
+
     client_jobs = Car.query.filter_by(client_id=current_user.id).order_by(
         Car.created_at.desc()
     ).all()
@@ -124,7 +141,7 @@ def index():
         ).count()
         if recent_jobs >= 5:
             flash('Слишком много заявок. Попробуйте снова через несколько минут.', 'error')
-            return redirect(url_for('index'))
+            return redirect(url_for('index', create=1))
         fields = {
             'model_name': request.form.get('model_name', '').strip(),
             'vin': request.form.get('vin', '').strip(),
@@ -133,7 +150,7 @@ def index():
         }
         if not all(fields.values()):
             flash('Заполните все поля заявки.', 'error')
-            return redirect(url_for('index'))
+            return redirect(url_for('index', create=1))
 
         new_car = Car(**fields, job_code=unique_job_code(), client_id=current_user.id)
         try:
@@ -142,10 +159,10 @@ def index():
         except SQLAlchemyError:
             db.session.rollback()
             flash('Не удалось создать заявку. Попробуйте ещё раз.', 'error')
-            return redirect(url_for('index'))
+            return redirect(url_for('index', create=1))
 
         flash(f'Заявка создана. Код заявки: {new_car.job_code}', 'success')
-        return redirect(url_for('index'))
+        return redirect(url_for('index', create=1))
 
     return render_template(
         'index.html',
@@ -180,12 +197,12 @@ def update_client_job(job_id):
     }
     if not all(fields.values()):
         flash('Заполните все поля заявки.', 'error')
-        return redirect(url_for('index'))
+        return redirect(url_for('index', create=1))
     for key, value in fields.items():
         setattr(job, key, value)
     db.session.commit()
     flash('Заявка обновлена.', 'success')
-    return redirect(url_for('index'))
+    return redirect(url_for('index', create=1))
 
 
 @app.route('/jobs/<int:job_id>/delete', methods=['POST'])
@@ -198,7 +215,7 @@ def delete_client_job(job_id):
     db.session.delete(job)
     db.session.commit()
     flash('Заявка удалена.', 'success')
-    return redirect(url_for('index'))
+    return redirect(url_for('index', create=1))
 
 
 @app.route('/worker')

@@ -40,7 +40,7 @@
             <button class="btn btn-primary w-100" type="submit">Отправить заявку</button>
         </form>
         <hr class="my-5">
-        <h2 class="h4">Мои заявки</h2>
+        <h2 class="h4" id="my-jobs">Мои заявки</h2>
         <p class="text-muted">Статус обновляется после проверки работником или администратором.
             Редактирование и удаление доступны в течение 24 часов после отправки.</p>
         {% for job in client_jobs %}
@@ -72,7 +72,7 @@
                         </div>
                     {% endif %}
 
-                    <p class="small text-muted">Код: {{ job.job_code }} · VIN: {{ job.vin }} ·
+                    <p class="small text-muted">Код: <code>{{ job.job_code }}</code> · VIN: <code>{{ job.vin }}</code> ·
                         {{ job.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
                     <p>{{ job.problem_description }}</p>
                     {% if job.worker_comment %}

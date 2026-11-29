@@ -43,7 +43,7 @@
                         <h2 class="h5 mb-1">{{ job.model_name }}</h2>
                         <span class="badge text-bg-primary">{{ statuses[job.status] }}</span>
                     </div>
-                    <p class="small text-muted mb-2">Код: {{ job.job_code }} · VIN: {{ job.vin }}</p>
+                    <p class="small text-muted mb-2">Код: <code>{{ job.job_code }}</code> · VIN: <code>{{ job.vin }}</code></p>
                     <p>{{ job.problem_description }}</p>
                     <form method="post" action="{{ url_for('update_worker_job', job_id=job.id) }}">
                         <div class="row g-2">

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}О компании — AutoFixes{% endblock %}
+
+{% block content %}
+    <section class="about-page">
+        <div class="hero-box">
+            <div class="hero-content">
+                <div>
+                    <span class="eyebrow">Сервис ремонта · 01—03</span>
+                    <h1 class="hero-title">Ремонт автомобиля —<br>по понятному плану.</h1>
+                    <p class="hero-desc">
+                        Помогаем выбрать мастерскую и следить за ходом ремонта.
+                        У каждой заявки есть единый код и прозрачный статус.
+                    </p>
+                </div>
+                <div class="hero-meta">
+                    <span class="mono">AUTOFIXES / SERVICE SYSTEM</span>
+                </div>
+            </div>
+            <div class="hero-graphic" aria-hidden="true">
+                <svg class="abstract-svg" viewBox="0 0 360 360" role="presentation">
+                    <circle cx="180" cy="180" r="118"></circle>
+                    <circle cx="180" cy="180" r="82" class="muted-stroke"></circle>
+                    <circle cx="180" cy="180" r="46" class="accent-stroke"></circle>
+                    <path d="M22 180h316M180 22v316M68 68l224 224M292 68 68 292" class="muted-stroke"></path>
+                    <path d="M180 62a118 118 0 0 1 118 118M180 98a82 82 0 0 0-82 82" class="accent-stroke"></path>
+                    <path d="M180 14v16m0 300v16M14 180h16m300 0h16" class="marker-stroke"></path>
+                    <rect x="166" y="166" width="28" height="28" class="center-mark"></rect>
+                    <circle cx="298" cy="180" r="5" class="point-mark"></circle>
+                    <circle cx="180" cy="98" r="4" class="point-mark"></circle>
+                </svg>
+                <span class="graphic-label mono">
+ACCURACY.RELIABILITY</span>
+            </div>
+        </div>
+
+        <div class="pillars-grid">
+            <article class="pillar-item">
+                <span class="pillar-num mono">01 ///</span>
+                <h2 class="pillar-title">Единый код заявки</h2>
+                <p class="pillar-text">Короткий идентификатор помогает быстро найти вашу заявку и её историю.</p>
+            </article>
+            <article class="pillar-item">
+                <span class="pillar-num mono">02 ///</span>
+                <h2 class="pillar-title">Прямой выбор мастерской</h2>
+                <p class="pillar-text">Вы сами выбираете мастерскую из доступного списка при создании заявки.</p>
+            </article>
+            <article class="pillar-item">
+                <span class="pillar-num mono">03 ///</span>
+                <h2 class="pillar-title">Прозрачный статус</h2>
+                <p class="pillar-text">Отслеживайте этапы работы и получайте обновления по электронной почте.</p>
+            </article>
+        </div>
+
+        <div class="cta-bar">
+            <div>
+                <span class="eyebrow">Начать обслуживание</span>
+                <h2 class="cta-title">Опишите задачу — мы поможем с маршрутом.</h2>
+            </div>
+            {% if current_user.is_authenticated %}
+                <a class="btn btn-primary btn-lg" href="{{ url_for('index', create=1) }}">
+                    Создать заявку <span aria-hidden="true">→</span>
+                </a>
+            {% else %}
+                <a class="btn btn-primary btn-lg"
+                   href="{{ url_for('login', next=url_for('index', create=1)) }}">
+                    Создать заявку <span aria-hidden="true">→</span>
+                </a>
+            {% endif %}
+        </div>
+        <p class="page-footnote mono">AUTOFIXES — AUTO REPAIR SHOP. 2026</p>
+    </section>
+{% endblock %}

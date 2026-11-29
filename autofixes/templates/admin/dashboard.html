@@ -82,12 +82,13 @@
                 {% for job in jobs %}
                     <tr>
                         <td><code>{{ job.job_code }}</code></td>
-                        <td>{{ job.model_name }}<br><small>{{ job.vin }}</small><br>
+                        <td>{{ job.model_name }}<br><small><code>{{ job.vin }}</code></small><br>
                             <small class="text-muted">Клиент: {{ job.client.username if job.client else 'старые данные' }}</small>
                         </td>
                         <td colspan="3">
                             <form class="row g-2" method="post" action="{{ url_for('update_admin_job', job_id=job.id) }}">
                                 <div class="col-12 col-md-4">
+                                    <span class="badge status-badge">{{ statuses[job.status] }}</span>
                                     <select class="form-select" name="status">
                                         {% for value, label in statuses.items() %}
                                             <option value="{{ value }}" {% if value == job.status %}selected{% endif %}>{{ label }}</option>

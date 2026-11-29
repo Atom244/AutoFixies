@@ -8,7 +8,10 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4 p-md-5">
                     <h1 class="h2 mb-4">Регистрация</h1>
-                    <form method="post">
+                    <form method="post" action="{{ url_for('register', next=next_url) }}">
+                        {% if next_url %}
+                            <input type="hidden" name="next" value="{{ next_url }}">
+                        {% endif %}
                         <div class="mb-3">
                             <label class="form-label" for="username">Имя пользователя</label>
                             <input class="form-control" type="text" id="username" name="username"
@@ -28,7 +31,7 @@
                     </form>
                     <p class="text-center text-muted mt-4 mb-0">
                         Уже зарегистрированы?
-                        <a href="{{ url_for('login') }}">Войти</a>
+                        <a href="{{ url_for('login', next=next_url) }}">Войти</a>
                     </p>
                 </div>
             </div>
