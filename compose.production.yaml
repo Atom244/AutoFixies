@@ -28,9 +28,9 @@ services:
       traefik.enable: "true"
       traefik.docker.network: web
       traefik.http.routers.autofixies.rule: Host(`autofixes.atomdiv.me`)
-      traefik.http.routers.autofixies.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.autofixies.entrypoints: ${TRAEFIK_ENTRYPOINT:-https}
       traefik.http.routers.autofixies.tls: "true"
-      traefik.http.routers.autofixies.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.autofixies.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsEncrypt}
       traefik.http.services.autofixies.loadbalancer.server.port: "8000"
     healthcheck:
       test:

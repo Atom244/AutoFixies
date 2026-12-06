@@ -278,8 +278,10 @@ Production Compose публикует приложение по адресу
 - Docker Engine и Docker Compose Plugin должны быть установлены, а пользователь
   SSH — иметь право запускать Docker.
 - Существующий Traefik должен быть подключён к внешней Docker-сети `web` и
-  слушать entrypoint `websecure`. Указанный в `.env.production` certresolver
-  должен совпадать с именем resolver в конфигурации Traefik.
+  слушать entrypoint `https`; имя certresolver по умолчанию — `letsEncrypt`.
+  Имена entrypoint и resolver в `.env.production` должны совпадать с именами
+  на сервере Traefik точно, включая регистр: при других именах задайте
+  `TRAEFIK_ENTRYPOINT` и `TRAEFIK_CERT_RESOLVER` соответственно.
 - DNS-запись `A` для `autofixes.atomdiv.me` должна указывать на VPS; входящие
   порты `80` и `443` должны быть доступны Traefik.
 - Создайте на VPS каталог для приложения и файл `.env.production` из
@@ -288,35 +290,58 @@ Production Compose публикует приложение по адресу
   URL-safe значение, например вывод `python -c "import secrets;
   print(secrets.token_urlsafe(32))"`. Не сохраняйте этот файл в Git.
 
-Для ручного первого запуска из каталога приложения:
+GitHub Actions выполняет только CI-проверки при pull request и push в `main`:
+устанавливает Python-зависимости, запускает unit-тесты и проверяет production
+Compose-конфигурацию. Он не подключается к VPS и ничего не развёртывает;
+SSH-ключи и Actions secrets для деплоя не нужны.
+
+### Первый запуск вручную
+
+Подключитесь к VPS пользователем, который может запускать Docker Compose, и
+клонируйте репозиторий в отдельный каталог:
 
 ```console
+sudo mkdir -p /opt/autofixies
+sudo chown "$USER":"$USER" /opt/autofixies
+git clone https://github.com/Atom244/AutoFixies.git /opt/autofixies
+cd /opt/autofixies
+cp .env.production.example .env.production
+nano .env.production
+```
+
+Заполните в `.env.production` реальные случайные значения `SECRET_KEY`,
+`POSTGRES_PASSWORD` и `ADMIN_PASSWORD`. Проверьте имена Traefik entrypoint и
+certresolver. Файл `.env.production` исключён из Git; не добавляйте его в
+репозиторий и не отправляйте кому-либо.
+
+Проверьте конфигурацию и запустите приложение:
+
+```console
+docker compose --env-file .env.production --project-name autofixies -f compose.production.yaml config --quiet
+docker compose --env-file .env.production --project-name autofixies -f compose.production.yaml up --build --detach
+docker compose --project-name autofixies -f compose.production.yaml ps
+docker compose --project-name autofixies -f compose.production.yaml logs -f app
+```
+
+После запуска откройте <https://autofixes.atomdiv.me>. При первом старте
+Compose дождётся готовности PostgreSQL; команда контейнера приложения применит
+миграции Alembic и создаст администратора из переменных окружения.
+
+### Ручное обновление после изменений в `main`
+
+Когда нужные изменения уже попали в `main`, выполните на VPS:
+
+```console
+cd /opt/autofixies
+git pull --ff-only origin main
 docker compose --env-file .env.production --project-name autofixies -f compose.production.yaml up --build --detach
 ```
 
-GitHub Actions запускает unit-тесты и проверку Compose при pull request и push
-в `main`. Развёртывание выполняется только после успешного тестового job при
-push непосредственно в `main`. Добавьте в GitHub repository **Actions
-secrets**:
-
-| Secret | Значение |
-| --- | --- |
-| `VPS_HOST` | IP-адрес или SSH hostname VPS |
-| `VPS_USER` | SSH-пользователь с доступом к Docker |
-| `VPS_SSH_KEY` | Приватный SSH-ключ для этого пользователя |
-| `VPS_SSH_KNOWN_HOSTS` | Проверенная запись host key из `known_hosts` |
-| `VPS_DEPLOY_PATH` | Абсолютный путь без пробелов, например `/opt/autofixies` |
-| `VPS_SSH_PORT` | SSH-порт; если не задан, используется `22` |
-
-Добавьте публичный ключ в `authorized_keys` указанного пользователя. Получите
-и проверьте SSH host key доверенным способом перед сохранением его записи в
-`VPS_SSH_KNOWN_HOSTS`; для нестандартного SSH-порта запись в `known_hosts`
-должна использовать формат `[host]:port`. Workflow не отключает проверку host
-key. На VPS предварительно создайте каталог развёртывания и `.env.production`.
-Workflow передаёт только отслеживаемые Git исходники, исключает `.env` и
-`.env.production` и локальную SQLite-базу и
-пересобирает приложение через Compose; он не меняет конфигурационный файл или
-том базы данных на VPS.
+`git pull --ff-only` не создаёт merge-коммитов и остановится, если локальная
+ветка расходится с `origin/main`. Compose пересоберёт/обновит приложение,
+сохранит настройки `.env.production` и данные PostgreSQL в отдельном volume.
+Не используйте `docker compose down -v`: флаг `-v` удаляет volumes вместе с
+данными БД.
 
 Production Compose начинает с PostgreSQL и автоматически применяет
 существующие Alembic-миграции. Он не импортирует данные из SQLite:
