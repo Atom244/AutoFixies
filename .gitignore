@@ -1,6 +1,9 @@
 .idea/
 .vscode/
 .env
+.env.*
+!.env.example
+!.env.production.example
 __pycache__/
 dist/
 .coverage*

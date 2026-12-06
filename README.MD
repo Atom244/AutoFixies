@@ -261,10 +261,77 @@ python -m unittest discover -s tests -v
 не удаляют пользователей и заявки. Команда `docker compose down` volume
 сохраняет; `docker compose down -v` удаляет.
 
-Для production-нагрузки следует перейти на управляемую СУБД, настроить
-регулярные резервные копии, TLS/HTTPS за reverse proxy, безопасный `SECRET_KEY`
-и SMTP-провайдера. Текущая конфигурация Compose предназначена для локального
-запуска и демонстрации, а не для прямой публикации в интернет.
+Для production-развёртывания используйте отдельный файл
+`compose.production.yaml`: он запускает PostgreSQL и подключает приложение к
+существующей сети Traefik `web`. Локальный `compose.yaml` остаётся на SQLite и
+Mailpit и не меняет локальный volume при настройке production.
+
+## Production на VPS через Traefik
+
+Production Compose публикует приложение по адресу
+<https://autofixes.atomdiv.me> через Traefik; порт приложения напрямую наружу
+не открывается. PostgreSQL хранит данные в отдельном Docker volume
+`autofixies_postgres_data`. Команды обновления не удаляют этот volume.
+
+Перед первым запуском подготовьте VPS:
+
+- Docker Engine и Docker Compose Plugin должны быть установлены, а пользователь
+  SSH — иметь право запускать Docker.
+- Существующий Traefik должен быть подключён к внешней Docker-сети `web` и
+  слушать entrypoint `websecure`. Указанный в `.env.production` certresolver
+  должен совпадать с именем resolver в конфигурации Traefik.
+- DNS-запись `A` для `autofixes.atomdiv.me` должна указывать на VPS; входящие
+  порты `80` и `443` должны быть доступны Traefik.
+- Создайте на VPS каталог для приложения и файл `.env.production` из
+  `.env.production.example`. Задайте случайные значения `SECRET_KEY`,
+  `POSTGRES_PASSWORD` и `ADMIN_PASSWORD`; для пароля PostgreSQL используйте
+  URL-safe значение, например вывод `python -c "import secrets;
+  print(secrets.token_urlsafe(32))"`. Не сохраняйте этот файл в Git.
+
+Для ручного первого запуска из каталога приложения:
+
+```console
+docker compose --env-file .env.production --project-name autofixies -f compose.production.yaml up --build --detach
+```
+
+GitHub Actions запускает unit-тесты и проверку Compose при pull request и push
+в `main`. Развёртывание выполняется только после успешного тестового job при
+push непосредственно в `main`. Добавьте в GitHub repository **Actions
+secrets**:
+
+| Secret | Значение |
+| --- | --- |
+| `VPS_HOST` | IP-адрес или SSH hostname VPS |
+| `VPS_USER` | SSH-пользователь с доступом к Docker |
+| `VPS_SSH_KEY` | Приватный SSH-ключ для этого пользователя |
+| `VPS_SSH_KNOWN_HOSTS` | Проверенная запись host key из `known_hosts` |
+| `VPS_DEPLOY_PATH` | Абсолютный путь без пробелов, например `/opt/autofixies` |
+| `VPS_SSH_PORT` | SSH-порт; если не задан, используется `22` |
+
+Добавьте публичный ключ в `authorized_keys` указанного пользователя. Получите
+и проверьте SSH host key доверенным способом перед сохранением его записи в
+`VPS_SSH_KNOWN_HOSTS`; для нестандартного SSH-порта запись в `known_hosts`
+должна использовать формат `[host]:port`. Workflow не отключает проверку host
+key. На VPS предварительно создайте каталог развёртывания и `.env.production`.
+Workflow передаёт только отслеживаемые Git исходники, исключает `.env` и
+`.env.production` и локальную SQLite-базу и
+пересобирает приложение через Compose; он не меняет конфигурационный файл или
+том базы данных на VPS.
+
+Production Compose начинает с PostgreSQL и автоматически применяет
+существующие Alembic-миграции. Он не импортирует данные из SQLite:
+локальная база и volume `autofixes_data` остаются нетронутыми, а PostgreSQL
+использует новый отдельный volume. Если на VPS уже есть нужные данные в
+SQLite, сначала создайте и проверьте резервную копию и отдельно спланируйте
+перенос данных; не переключайте конфигурацию БД, пока перенос не проверен.
+Настройте регулярные резервные копии PostgreSQL до использования сайта с
+ценными данными.
+
+Письма в production по умолчанию выключены. Для отправки уведомлений задайте
+параметры реального SMTP-провайдера в `.env.production` (`MAIL_ENABLED=true`,
+`MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` и
+TLS-настройки), затем перезапустите Compose. Mailpit остаётся только в
+локальном Compose.
 
 ## Устранение неполадок
 

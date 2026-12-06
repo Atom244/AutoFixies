@@ -3,3 +3,4 @@ Flask-Migrate
 Flask-SQLAlchemy
 Flask-Login
 gunicorn>=22.0; platform_system != "Windows"
+psycopg[binary]>=3.2,<4

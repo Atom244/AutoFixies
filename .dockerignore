@@ -1,12 +1,13 @@
 .git
 .idea
 .vscode
+.env*
+instance
+tests
 __pycache__
 *.py[cod]
 venv
 .venv
-instance
-.env
 .pytest_cache
 .coverage
 htmlcov
