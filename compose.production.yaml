@@ -28,9 +28,9 @@ services:
       traefik.enable: "true"
       traefik.docker.network: web
       traefik.http.routers.autofixies.rule: Host(`autofixes.atomdiv.me`)
-      traefik.http.routers.autofixies.entrypoints: websecure
+      traefik.http.routers.autofixies.entrypoints: https
       traefik.http.routers.autofixies.tls: "true"
-      traefik.http.routers.autofixies.tls.certresolver: letsencrypt
+      traefik.http.routers.autofixies.tls.certresolver: letsEncrypt
       traefik.http.routers.autofixies.middlewares: autofixies-security-headers
       traefik.http.routers.autofixies-http.rule: Host(`autofixes.atomdiv.me`)
       traefik.http.routers.autofixies-http.entrypoints: web

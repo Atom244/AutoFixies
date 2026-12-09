@@ -90,8 +90,10 @@ python -m unittest discover -s tests -v
 
 `compose.production.yaml` запускает приложение с PostgreSQL и рассчитан на VPS
 с уже настроенным Traefik и внешней Docker-сетью `web`. Traefik должен принимать
-трафик на entrypoints `web` (80) и `websecure` (443), иметь настроенный ACME
-resolver `letsencrypt` и доступ к портам 80/443 снаружи. DNS-запись
+трафик на entrypoints `web` (80) и `https` (443), иметь настроенный ACME
+resolver `letsEncrypt` и доступ к портам 80/443 снаружи. Имена entrypoint и
+resolver должны точно совпадать с именами в конфигурации Traefik, включая
+регистр. DNS-запись
 `autofixes.atomdiv.me` должна указывать на VPS. HTTP автоматически
 перенаправляется на HTTPS; сертификат Let's Encrypt выпускает Traefik.
 Перед запуском создайте

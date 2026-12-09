@@ -26,6 +26,16 @@ class AuthenticationTests(DatabaseTestCase):
         self.assertTrue(user.check_password('secret-password'))
         self.assertEqual(self.client.get('/worker').status_code, 403)
 
+    def test_password_hash_column_fits_current_werkzeug_hash(self):
+        user = self.create_user('long-hash')
+
+        self.assertGreater(len(user.password_hash), 128)
+        self.assertGreaterEqual(
+            User.__table__.c.password_hash.type.length,
+            len(user.password_hash),
+        )
+        self.assertTrue(user.check_password('test-password'))
+
     def test_registration_rejects_missing_fields(self):
         response = self.client.post(
             '/register',
