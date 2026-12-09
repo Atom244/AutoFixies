@@ -9,6 +9,49 @@
 **Стек:** Python 3.10+, Flask, SQLite (локально) / PostgreSQL (production),
 Docker Compose.
 
+## Структура базы данных
+
+Локальная и production-базы имеют одинаковую схему: SQLite используется для
+разработки, PostgreSQL — на сервере. Ниже показаны таблицы и связи из моделей
+приложения:
+
+```mermaid
+erDiagram
+    USER {
+        int id PK
+        string username UK
+        string email UK
+        string password_hash
+        string role "client, worker, admin, superadmin"
+        boolean is_active
+    }
+
+    CAR {
+        int id PK
+        string model_name
+        string vin
+        text problem_description
+        string service_address
+        string job_code UK
+        string status "new, assigned, in_progress, completed, cancelled"
+        text worker_comment "nullable"
+        int assigned_worker_id FK "nullable -> USER.id"
+        int client_id FK "nullable -> USER.id"
+        datetime created_at
+        datetime updated_at
+    }
+
+    SERVICECENTRES {
+        int id PK
+        string name
+        string address
+        string phone_number
+    }
+
+    USER ||--o{ CAR : "client_id (клиент)"
+    USER ||--o{ CAR : "assigned_worker_id (исполнитель)"
+```
+
 ## Быстрый запуск
 
 Нужен установленный и запущенный Docker Desktop (Windows/macOS) или Docker
