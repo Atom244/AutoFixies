@@ -89,7 +89,12 @@ python -m unittest discover -s tests -v
 ## Production
 
 `compose.production.yaml` запускает приложение с PostgreSQL и рассчитан на VPS
-с уже настроенным Traefik и внешней Docker-сетью `web`. Перед запуском создайте
+с уже настроенным Traefik и внешней Docker-сетью `web`. Traefik должен принимать
+трафик на entrypoints `web` (80) и `websecure` (443), иметь настроенный ACME
+resolver `myresolver` и доступ к портам 80/443 снаружи. DNS-запись
+`autofixes.atomdiv.me` должна указывать на VPS. HTTP автоматически
+перенаправляется на HTTPS; сертификат Let's Encrypt выпускает Traefik.
+Перед запуском создайте
 `.env.production` на основе `.env.production.example` и задайте уникальные
 `SECRET_KEY`, `POSTGRES_PASSWORD` и `ADMIN_PASSWORD`. Запустите через Make:
 
@@ -98,7 +103,10 @@ make prod-up
 ```
 
 Production-конфигурация не предназначена для запуска «из коробки»: необходимы
-DNS-запись домена, Traefik и подготовленная сеть `web`. Не используйте
+DNS-запись домена, настроенный Traefik и подготовленная сеть `web`.
+`start_period`/`interval` в healthcheck задают только проверки готовности, а не
+искусственную паузу перед запуском. Приложение ждёт, пока PostgreSQL станет
+готов, чтобы не запускаться с недоступной базой. Не используйте
 `docker compose down -v` на сервере — команда удалит базу данных.
 Без Make ту же команду можно выполнить напрямую:
 

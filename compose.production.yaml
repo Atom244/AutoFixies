@@ -31,6 +31,16 @@ services:
       traefik.http.routers.autofixies.entrypoints: websecure
       traefik.http.routers.autofixies.tls: "true"
       traefik.http.routers.autofixies.tls.certresolver: myresolver
+      traefik.http.routers.autofixies.middlewares: autofixies-security-headers
+      traefik.http.routers.autofixies-http.rule: Host(`autofixes.atomdiv.me`)
+      traefik.http.routers.autofixies-http.entrypoints: web
+      traefik.http.routers.autofixies-http.middlewares: autofixies-https-redirect
+      traefik.http.middlewares.autofixies-https-redirect.redirectscheme.scheme: https
+      traefik.http.middlewares.autofixies-https-redirect.redirectscheme.permanent: "true"
+      traefik.http.middlewares.autofixies-security-headers.headers.stsSeconds: "31536000"
+      traefik.http.middlewares.autofixies-security-headers.headers.contentTypeNosniff: "true"
+      traefik.http.middlewares.autofixies-security-headers.headers.frameDeny: "true"
+      traefik.http.middlewares.autofixies-security-headers.headers.referrerPolicy: same-origin
       traefik.http.services.autofixies.loadbalancer.server.port: "8000"
     healthcheck:
       test:
@@ -38,10 +48,10 @@ services:
         - python
         - -c
         - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/login', timeout=3)"
-      interval: 30s
-      timeout: 5s
-      start_period: 30s
-      retries: 3
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
 
   db:
     image: postgres:16-alpine
@@ -54,10 +64,10 @@ services:
       - autofixies_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U autofixies -d autofixies"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     networks:
       - default
 
